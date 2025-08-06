@@ -1,20 +1,35 @@
 const express = require('express');
 const cors = require('cors');
+const dotenv = require('dotenv');
 
+dotenv.config();
 
 const app = express();
-const port = 3000;
 
-app.use(cors(
-    {
-        origin: '*', // Allow all origins
-        methods: ['GET', 'POST', 'PUT', 'DELETE'], // Allow specific HTTP methods
-        allowedHeaders: ['Content-Type', 'Authorization'] // Allow specific headers
-    }
-));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Middleware
+app.use(cors({
+    origin: '*',
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.use(express.json()); // ✅ Required for parsing JSON body
+app.use(express.urlencoded({ extended: true })); // ✅ Required for parsing URL-encoded body
 
-app.listen(port,()=>{
-    console.log(`Server running on ${port}`);
-})
+// Routes
+const userRoutes = require('./routes/userRoutes');
+app.use('/api/users', userRoutes);
+
+const categoryRoutes = require('./routes/categoryRoutes');
+app.use('/api/categories', categoryRoutes);
+
+const packageRoutes = require('./routes/packageRoutes');
+app.use('/api/packages', packageRoutes);
+
+const orderRoutes = require('./routes/orderRoutes');
+app.use('/api/orders', orderRoutes);
+
+// Server
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});

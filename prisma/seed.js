@@ -1,12 +1,22 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Role } from '../generated/prisma';
+
 const prisma = new PrismaClient();
 
 async function main() {
-  // Create Admin
-  await prisma.admin.create({
+  // Create Users
+  const admin = await prisma.user.create({
     data: {
-      email: 'admin@soundcloudboost.com',
-      password: 'securepassword',
+      email: 'admin@example.com',
+      password: 'adminpass',
+      role: Role.ADMIN,
+    },
+  });
+
+  const user = await prisma.user.create({
+    data: {
+      email: 'user@example.com',
+      password: 'userpass',
+      role: Role.USER,
     },
   });
 
@@ -14,6 +24,7 @@ async function main() {
   const musicCat = await prisma.category.create({
     data: { name: 'Music' },
   });
+
   const podcastCat = await prisma.category.create({
     data: { name: 'Podcast' },
   });
@@ -21,42 +32,46 @@ async function main() {
   // Create Packages
   const package1 = await prisma.package.create({
     data: {
-      title: 'Starter Boost',
-      description: 'Get 100 plays on your track.',
-      price: 9.99,
-      deliveryDays: 2,
-      imageUrl: null,
-      categoryId: musicCat.id,
-    },
-  });
-  const package2 = await prisma.package.create({
-    data: {
-      title: 'Pro Boost',
-      description: 'Get 1000 plays and 50 likes.',
+      title: 'Basic Music Package',
+      description: 'Simple music production',
       price: 49.99,
-      deliveryDays: 5,
-      imageUrl: null,
+      deliveryDays: 3,
       categoryId: musicCat.id,
+      imageUrl: 'https://example.com/music1.jpg',
     },
   });
 
-  // Create Users
-  const user1 = await prisma.user.create({
+  const package2 = await prisma.package.create({
     data: {
-      email: 'user1@example.com',
-      password: 'user1pass',
+      title: 'Podcast Editing',
+      description: 'Professional podcast editing',
+      price: 79.99,
+      deliveryDays: 5,
+      categoryId: podcastCat.id,
+      imageUrl: 'https://example.com/podcast1.jpg',
     },
   });
 
   // Create Orders
   await prisma.order.create({
     data: {
-      email: 'user1@example.com',
+      email: user.email,
       quantity: 1,
-      totalPrice: 9.99,
-      paymentMethod: 'PayPal',
+      totalPrice: package1.price,
+      paymentMethod: 'Credit Card',
       packageId: package1.id,
-      userId: user1.id,
+      userId: user.id,
+    },
+  });
+
+  await prisma.order.create({
+    data: {
+      email: admin.email,
+      quantity: 2,
+      totalPrice: package2.price * 2,
+      paymentMethod: 'PayPal',
+      packageId: package2.id,
+      userId: admin.id,
     },
   });
 }
