@@ -1,83 +1,134 @@
-import { PrismaClient, Role } from '../generated/prisma';
+import { PrismaClient } from '../generated/prisma';
 
 const prisma = new PrismaClient();
 
 async function main() {
-  // Create Users
-  const admin = await prisma.user.create({
+  // Users
+  const user1 = await prisma.user.create({
     data: {
-      email: 'admin@example.com',
-      password: 'adminpass',
-      role: Role.ADMIN,
+      email: 'alice@example.com',
+      password: 'password123',
+      username: 'alice',
+    },
+  });
+  const user2 = await prisma.user.create({
+    data: {
+      email: 'bob@example.com',
+      password: 'password456',
+      username: 'bob',
+      status: 'inactive',
     },
   });
 
-  const user = await prisma.user.create({
+  // Categories
+  const cat1 = await prisma.category.create({
     data: {
-      email: 'user@example.com',
-      password: 'userpass',
-      role: Role.USER,
+      name: 'Music Promotion',
+      description: 'Grow your audience with our music promotion packages.',
+      imageUrl: 'https://example.com/music.jpg',
+    },
+  });
+  const cat2 = await prisma.category.create({
+    data: {
+      name: 'Podcast Boost',
+      description: 'Increase your podcast reach.',
+      imageUrl: 'https://example.com/podcast.jpg',
     },
   });
 
-  // Create Categories
-  const musicCat = await prisma.category.create({
-    data: { name: 'Music' },
-  });
-
-  const podcastCat = await prisma.category.create({
-    data: { name: 'Podcast' },
-  });
-
-  // Create Packages
-  const package1 = await prisma.package.create({
+  // Package Features
+  const feat1 = await prisma.packageFeatures.create({
     data: {
-      title: 'Basic Music Package',
-      description: 'Simple music production',
+      name: 'Fast Delivery',
+      description: 'Get your order delivered in 24 hours.',
+    },
+  });
+  const feat2 = await prisma.packageFeatures.create({
+    data: {
+      name: 'Premium Support',
+      description: '24/7 customer support.',
+    },
+  });
+
+  // Packages
+  const pkg1 = await prisma.package.create({
+    data: {
+      name: 'Starter Music Pack',
+      description: 'Perfect for new artists.',
+      price: 19.99,
+      discount: 5,
+      deliveryTime: '2 days',
+      categoryId: cat1.id,
+      features: { connect: [{ id: feat1.id }, { id: feat2.id }] },
+    },
+  });
+  const pkg2 = await prisma.package.create({
+    data: {
+      name: 'Pro Podcast Pack',
+      description: 'For serious podcasters.',
       price: 49.99,
-      deliveryDays: 3,
-      categoryId: musicCat.id,
-      imageUrl: 'https://example.com/music1.jpg',
+      deliveryTime: '3 days',
+      categoryId: cat2.id,
+      features: { connect: [{ id: feat2.id }] },
     },
   });
 
-  const package2 = await prisma.package.create({
-    data: {
-      title: 'Podcast Editing',
-      description: 'Professional podcast editing',
-      price: 79.99,
-      deliveryDays: 5,
-      categoryId: podcastCat.id,
-      imageUrl: 'https://example.com/podcast1.jpg',
-    },
-  });
-
-  // Create Orders
+  // Orders
   await prisma.order.create({
     data: {
-      email: user.email,
+      packageId: pkg1.id,
+      email: user1.email,
+      url: 'https://soundcloud.com/alice/track1',
       quantity: 1,
-      totalPrice: package1.price,
-      paymentMethod: 'Credit Card',
-      packageId: package1.id,
-      userId: user.id,
+      totalPrice: 19.99,
+      status: 'completed',
+    },
+  });
+  await prisma.order.create({
+    data: {
+      packageId: pkg2.id,
+      email: user2.email,
+      url: 'https://soundcloud.com/bob/podcast1',
+      quantity: 2,
+      totalPrice: 99.98,
+      status: 'pending',
     },
   });
 
-  await prisma.order.create({
+  // Review
+  await prisma.review.create({
     data: {
-      email: admin.email,
-      quantity: 2,
-      totalPrice: package2.price * 2,
-      paymentMethod: 'PayPal',
-      packageId: package2.id,
-      userId: admin.id,
+      rating: 5,
+      comment: 'Amazing service!',
+      firstName: 'Alice',
+      lastName: 'Smith',
+      position: 'Musician',
+    },
+  });
+
+  // SystemInfo
+  await prisma.systemInfo.create({
+    data: {
+      name: 'SoundCloud Booster',
+      description: 'Platform for boosting your SoundCloud presence.',
+      imageUrl: 'https://example.com/logo.png',
+    },
+  });
+
+  // Contact
+  await prisma.contact.create({
+    data: {
+      name: 'Charlie',
+      email: 'charlie@example.com',
+      subject: 'Support Needed',
+      message: 'I need help with my order.',
+      status: 'open',
     },
   });
 }
 
 main()
-  .catch(e => {
+  .catch((e) => {
     console.error(e);
     process.exit(1);
   })

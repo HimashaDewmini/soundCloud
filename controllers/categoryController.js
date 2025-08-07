@@ -1,73 +1,113 @@
-// controllers/categoryController.js
 const { PrismaClient } = require('../generated/prisma');
 const prisma = new PrismaClient();
 
-// Get all categories
-exports.getAllCategories = async (req, res) => {
+const getCategories = async (req, res) => {
     try {
-        const categories = await prisma.category.findMany();
-        res.status(200).json(categories);
-    } catch (err) {
-        res.status(500).json({ error: 'Failed to fetch categories' });
-    }
-};
-
-// Create a new category
-exports.createCategory = async (req, res) => {
-    const { name } = req.body;
-
-    try {
-        const category = await prisma.category.create({
-            data: { name },
+        const categories = await prisma.category.findMany({
+            include: {
+                packages: true, // includes both active and inactive packages
+            },
         });
-        res.status(201).json(category);
-    } catch (err) {
-        res.status(500).json({ error: 'Failed to create category' });
+        res.status(200).json(categories);
+    } catch (error) {
+        res.status(500).json({ error: "An error occurred while fetching categories." });
     }
 };
 
-// Get a single category by ID
-exports.getCategoryById = async (req, res) => {
-    const { id } = req.params;
+
+// Get category by ID
+const getCategoryById = async (req, res) => {
+    const categoryId = parseInt(req.params.id);
 
     try {
         const category = await prisma.category.findUnique({
-            where: { id: parseInt(id) },
+            where: { id: categoryId },
         });
-        if (!category) return res.status(404).json({ error: 'Category not found' });
 
-        res.status(200).json(category);
-    } catch (err) {
-        res.status(500).json({ error: 'Failed to fetch category' });
+        if (category) {
+            res.status(200).json(category);
+        } else {
+            res.status(404).json({ error: "Category not found." });
+        }
+    } catch (error) {
+        res.status(500).json({ error: "An error occurred while fetching the category." });
     }
 };
 
-// Update a category
-exports.updateCategory = async (req, res) => {
-    const { id } = req.params;
-    const { name } = req.body;
+// Create new category
+const addCategory = async (req, res) => {
+    const { name, description, imageUrl, status } = req.body;
+
+    if (!name) {
+        return res.status(400).json({ error: "Category name is required." });
+    }
 
     try {
-        const category = await prisma.category.update({
-            where: { id: parseInt(id) },
-            data: { name },
+        const existing = await prisma.category.findUnique({ where: { name } });
+
+        if (existing) {
+            return res.status(400).json({ error: "Category with this name already exists." });
+        }
+
+        const newCategory = await prisma.category.create({
+            data: {
+                name,
+                description,
+                imageUrl,
+                status: status || "active",
+            },
         });
-        res.status(200).json(category);
-    } catch (err) {
-        res.status(500).json({ error: 'Failed to update category' });
+
+        res.status(201).json(newCategory);
+    } catch (error) {
+        res.status(500).json({ error: "An error occurred while creating the category." });
     }
 };
 
-// Delete a category
-exports.deleteCategory = async (req, res) => {
-    const { id } = req.params;
+// Update category
+const updateCategory = async (req, res) => {
+    const categoryId = parseInt(req.params.id);
+    const { name, description, imageUrl, status } = req.body;
 
     try {
-        await prisma.category.delete({
-            where: { id: parseInt(id) },
+        const updated = await prisma.category.update({
+            where: { id: categoryId },
+            data: {
+                name,
+                description,
+                imageUrl,
+                status,
+            },
         });
-        res.status(200).json({ message: 'Category deleted successfully' });
-    } catch (err) {
-        res.status(500).json({ error: 'Failed to delete category' });
+
+        res.status(200).json(updated);
+    } catch (error) {
+        res.status(500).json({ error: "An error occurred while updating the category." });
     }
+};
+
+// Soft delete category (set status to "inactive")
+const deleteCategory = async (req, res) => {
+    const categoryId = parseInt(req.params.id);
+
+    try {
+        const updated = await prisma.category.update({
+            where: { id: categoryId },
+            data: {
+                status: "inactive",
+            },
+        });
+
+        res.json({ message: "Category soft-deleted successfully.", category: updated });
+    } catch (error) {
+        res.status(500).json({ error: "An error occurred while soft-deleting the category." });
+    }
+};
+
+module.exports = {
+    getCategories,
+    getCategoryById,
+    addCategory,
+    updateCategory,
+    deleteCategory,
 };

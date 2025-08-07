@@ -1,96 +1,117 @@
-// controllers/orderController.js
 const { PrismaClient } = require('../generated/prisma');
 const prisma = new PrismaClient();
 
-const getOrders = async (req, res) => {
-  try {
-    const orders = await prisma.order.findMany({
-      include: {
-        package: true,
-        user: true,
-      },
-    });
-    res.status(200).json(orders);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch orders.' });
-  }
-};
-
-const getOrderById = async (req, res) => {
-  const { id } = req.params;
-  try {
-    const order = await prisma.order.findUnique({
-      where: { id: parseInt(id) },
-      include: {
-        package: true,
-        user: true,
-      },
-    });
-    if (!order) {
-      return res.status(404).json({ error: 'Order not found.' });
-    }
-    res.status(200).json(order);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch order.' });
-  }
-};
-
+// Create new order
 const createOrder = async (req, res) => {
-  const { email, quantity, totalPrice, paymentMethod, packageId, userId } = req.body;
-  try {
-    const newOrder = await prisma.order.create({
-      data: {
-        email,
-        quantity,
-        totalPrice,
-        paymentMethod,
-        packageId,
-        userId,
-      },
-    });
-    res.status(201).json(newOrder);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to create order.' });
-  }
+    const { packageId, email, url, quantity, totalPrice, status } = req.body;
+
+    try {
+        const newOrder = await prisma.order.create({
+            data: {
+                packageId,
+                email,
+                url,
+                quantity,
+                totalPrice,
+                status,
+            },
+        });
+        res.status(201).json(newOrder);
+    } catch (error) {
+        res.status(500).json({ error: 'An error occurred while creating the order.' });
+    }
 };
 
+// Get all orders
+const getOrders = async (req, res) => {
+    try {
+        const orders = await prisma.order.findMany({
+            include: {
+                package: true, // includes related package data
+            },
+        });
+        res.status(200).json(orders);
+    } catch (error) {
+        res.status(500).json({ error: 'An error occurred while fetching orders.' });
+    }
+};
+
+// Get order by ID
+const getOrderById = async (req, res) => {
+    const orderId = parseInt(req.params.id);
+
+    try {
+        const order = await prisma.order.findUnique({
+            where: { id: orderId },
+            include: { package: true },
+        });
+
+        if (!order) {
+            return res.status(404).json({ error: 'Order not found.' });
+        }
+
+        res.status(200).json(order);
+    } catch (error) {
+        res.status(500).json({ error: 'An error occurred while fetching the order.' });
+    }
+};
+//get orders by Id
+const getOrdersByEmail = async (req, res) => {
+    const { email } = req.params;
+    try {
+        const orders = await prisma.order.findMany({
+            where: { email },
+        });
+        res.status(200).json(orders);
+    } catch (error) {
+        res.status(500).json({ error: "Failed to fetch orders for this email." });
+    }
+};
+
+
+// Update order
 const updateOrder = async (req, res) => {
-  const { id } = req.params;
-  const { email, quantity, totalPrice, paymentMethod, packageId, userId } = req.body;
-  try {
-    const updatedOrder = await prisma.order.update({
-      where: { id: parseInt(id) },
-      data: {
-        email,
-        quantity,
-        totalPrice,
-        paymentMethod,
-        packageId,
-        userId,
-      },
-    });
-    res.status(200).json(updatedOrder);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to update order.' });
-  }
+    const orderId = parseInt(req.params.id);
+    const { packageId, email, url, quantity, totalPrice, status } = req.body;
+
+    try {
+        const updatedOrder = await prisma.order.update({
+            where: { id: orderId },
+            data: {
+                packageId,
+                email,
+                url,
+                quantity,
+                totalPrice,
+                status,
+            },
+        });
+        res.status(200).json(updatedOrder);
+    } catch (error) {
+        res.status(500).json({ error: 'An error occurred while updating the order.' });
+    }
 };
 
+// Delete order (hard delete)
 const deleteOrder = async (req, res) => {
-  const { id } = req.params;
-  try {
-    await prisma.order.delete({
-      where: { id: parseInt(id) },
-    });
-    res.status(200).json({ message: 'Order deleted successfully.' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to delete order.' });
-  }
+    const orderId = parseInt(req.params.id);
+    try {
+        await prisma.order.update({
+            where: { id: orderId },
+            data: { status: "inactive" },
+        });
+        res.json({ message: "Order soft-deleted (status set to inactive)." });
+    } catch (error) {
+        res.status(500).json({ error: "Error deleting order." });
+    }
 };
+
 
 module.exports = {
-  getOrders,
-  getOrderById,
-  createOrder,
-  updateOrder,
-  deleteOrder,
+    createOrder,
+    getOrders,
+    getOrderById,
+    getOrdersByEmail,
+    updateOrder,
+    deleteOrder,
 };

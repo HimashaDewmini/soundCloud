@@ -25,11 +25,26 @@ app.use('/api/categories', categoryRoutes);
 const packageRoutes = require('./routes/packageRoutes');
 app.use('/api/packages', packageRoutes);
 
+const packageFeatureRoutes = require('./routes/packageFeatureRoutes');
+app.use('/api/features', packageFeatureRoutes);
+
 const orderRoutes = require('./routes/orderRoutes');
 app.use('/api/orders', orderRoutes);
+
+const reviewRoutes = require('./routes/reviewRoutes');
+app.use('/api/reviews', reviewRoutes);
+
+const systemInfoRoutes = require('./routes/systemInfoRoutes');
+app.use('/api/system-info', systemInfoRoutes);
+
+const contactRoutes = require('./routes/contactRoutes');
+app.use('/api/contacts', contactRoutes);
+
 
 // Server
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
 });
+
+

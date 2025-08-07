@@ -8,10 +8,11 @@ const {
   deletePackage,
 } = require('../controllers/packageController');
 
-router.post('/', createPackage);            // Create a new package
-router.get('/', getPackages);              // Get all packages
-router.get('/:id', getPackageById);        // Get a package by ID
-router.put('/:id', updatePackage);         // Update a package
-router.delete('/:id', deletePackage);      // Delete a package
+// Routes
+router.post('/', createPackage);
+router.get('/', getPackages);
+router.get('/:id', getPackageById);
+router.put('/:id', updatePackage);
+router.delete('/:id', deletePackage);
 
 module.exports = router;

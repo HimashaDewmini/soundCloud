@@ -1,89 +1,96 @@
 const { PrismaClient } = require('../generated/prisma');
 const prisma = new PrismaClient();
 
-// Create a new package
+// Create Package
 const createPackage = async (req, res) => {
-  const { title, description, price, deliveryDays, imageUrl, categoryId } = req.body;
-
   try {
+    const { categoryId, name, description, price, discount, deliveryTime, status } = req.body;
     const newPackage = await prisma.package.create({
       data: {
-        title,
+        categoryId,
+        name,
         description,
-        price: parseFloat(price),
-        deliveryDays: parseInt(deliveryDays),
-        imageUrl,
-        categoryId: parseInt(categoryId),
+        price,
+        discount,
+        deliveryTime,
+        status,
       },
     });
     res.status(201).json(newPackage);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to create package', details: error.message });
+    res.status(500).json({ error: 'Failed to create package.', detail: error.message });
   }
 };
 
-// Get all packages
+// Get All Packages
 const getPackages = async (req, res) => {
   try {
     const packages = await prisma.package.findMany({
-      include: { category: true },
+      include: {
+        category: true,
+        features: true,
+        orders: true,
+      },
     });
-    res.json(packages);
+    res.status(200).json(packages);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch packages' });
+    res.status(500).json({ error: 'Failed to fetch packages.', detail: error.message });
   }
 };
 
-// Get single package by ID
+// Get Single Package by ID
 const getPackageById = async (req, res) => {
   const { id } = req.params;
   try {
-    const pack = await prisma.package.findUnique({
-      where: { id: parseInt(id) },
-      include: { category: true },
-    });
-    if (!pack) {
-      return res.status(404).json({ error: 'Package not found' });
-    }
-    res.json(pack);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch package' });
-  }
-};
-
-// Update package
-const updatePackage = async (req, res) => {
-  const { id } = req.params;
-  const { title, description, price, deliveryDays, imageUrl, categoryId } = req.body;
-
-  try {
-    const updatedPackage = await prisma.package.update({
-      where: { id: parseInt(id) },
-      data: {
-        title,
-        description,
-        price: parseFloat(price),
-        deliveryDays: parseInt(deliveryDays),
-        imageUrl,
-        categoryId: parseInt(categoryId),
+    const found = await prisma.package.findUnique({
+      where: { id: Number(id) },
+      include: {
+        category: true,
+        features: true,
+        orders: true,
       },
     });
-    res.json(updatedPackage);
+    if (!found) return res.status(404).json({ error: 'Package not found.' });
+    res.status(200).json(found);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to update package', details: error.message });
+    res.status(500).json({ error: 'Failed to get package.', detail: error.message });
   }
 };
 
-// Delete package
+// Update Package
+const updatePackage = async (req, res) => {
+  const { id } = req.params;
+  const { categoryId, name, description, price, discount, deliveryTime, status } = req.body;
+  try {
+    const updated = await prisma.package.update({
+      where: { id: Number(id) },
+      data: {
+        categoryId,
+        name,
+        description,
+        price,
+        discount,
+        deliveryTime,
+        status,
+      },
+    });
+    res.status(200).json(updated);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update package.', detail: error.message });
+  }
+};
+
+// Soft Delete Package (set status to "inactive")
 const deletePackage = async (req, res) => {
   const { id } = req.params;
   try {
-    await prisma.package.delete({
-      where: { id: parseInt(id) },
+    const deleted = await prisma.package.update({
+      where: { id: Number(id) },
+      data: { status: 'inactive' },
     });
-    res.json({ message: 'Package deleted successfully' });
+    res.status(200).json({ message: 'Package marked as inactive.', deleted });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to delete package' });
+    res.status(500).json({ error: 'Failed to delete package.', detail: error.message });
   }
 };
 
